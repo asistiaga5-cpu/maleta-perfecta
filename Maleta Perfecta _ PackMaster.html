@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Maleta Perfecta / PackMaster</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Fredoka', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(160deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+    }
+    .phone-frame {
+      width: 100%; max-width: 440px; height: 100%; max-height: 920px;
+      margin: 0 auto; position: relative; overflow: hidden;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.35), transparent 42%),
+        radial-gradient(circle at 88% 18%, rgba(244, 114, 182, 0.28), transparent 45%),
+        radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.25), transparent 50%),
+        linear-gradient(180deg, #eff6ff 0%, #f8fafc 48%, #eef2ff 100%);
+      box-shadow: 0 28px 70px rgba(2, 6, 23, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+    }
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .suitcase-shell {
+      position: relative;
+      background-image:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0 8px, transparent 8px 16px);
+    }
+    .suitcase-shell::before {
+      content: '';
+      position: absolute; inset: 8px;
+      border-radius: 20px;
+      border: 2px dashed rgba(255, 255, 255, 0.35);
+      pointer-events: none;
+    }
+    .suitcase-corner {
+      position: absolute; width: 22px; height: 22px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.55), rgba(15,23,42,0.35));
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.6);
+      pointer-events: none;
+    }
+    .btn-3d {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-3d:hover { filter: brightness(1.04); }
+    .btn-3d:active { transform: translateY(3px); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-8px) rotate(2deg); }
+    }
+    .float-slow { animation: floatSlow 3.2s ease-in-out infinite; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .shake { animation: shake 0.35s ease; }
+    .eva-cutout-slot {
+      position: absolute;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 14px;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .eva-cutout-slot.highlight { filter: brightness(1.18) drop-shadow(0 0 8px rgba(16,185,129,0.85)); transform: scale(1.05); }
+    .eva-cutout-slot.filled { filter: none; }
+    .draggable-item {
+      touch-action: none;
+      cursor: grab;
+      filter: drop-shadow(0 6px 8px rgba(15,23,42,0.28));
+      transition: transform 0.12s ease;
+      z-index: 15;
+    }
+    .draggable-item:active { cursor: grabbing; z-index: 35; }
+    .modal-layer { z-index: 90; }
+    .ad-layer { z-index: 110; }
+    .toast-layer { z-index: 130; }
+  </style>
+</head>
+<body class="flex items-center justify-center">
+  <div id="app" class="phone-frame flex flex-col">
+
+    <!-- ==================== SCREEN: MENU ==================== -->
+    <div id="screen-menu" class="flex-1 flex flex-col items-center justify-between p-5 relative overflow-hidden">
+      <div class="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full bg-gradient-to-br from-amber-300/40 to-rose-400/30 blur-2xl"></div>
+      <div class="pointer-events-none absolute bottom-16 -left-16 w-52 h-52 rounded-full bg-gradient-to-tr from-sky-400/35 to-violet-400/30 blur-2xl"></div>
+      <!-- Top Bar -->
+      <div class="w-full flex items-center justify-between z-10">
+        <button id="menu-ad-coins-btn" class="btn-3d flex items-center gap-1.5 glass-panel border-2 border-amber-300/90 rounded-full px-3.5 py-1.5 shadow-md">
+          <span class="text-base">🪙</span>
+          <span id="menu-coins" class="font-bold text-amber-900 text-sm">0</span>
+          <span id="menu-ad-badge" class="ml-1 text-[10px] font-bold bg-gradient-to-r from-emerald-500 to-teal-500 text-white px-1.5 py-0.5 rounded-full">+100</span>
+        </button>
+        <button id="btn-settings" class="btn-3d w-10 h-10 rounded-2xl glass-panel border-2 border-white/90 flex items-center justify-center text-lg shadow-md" aria-label="Settings">
+          ⚙️
+        </button>
+      </div>
+
+      <!-- Center Hero -->
+      <div class="flex flex-col items-center text-center z-10 gap-3">
+        <div class="float-slow w-40 h-30 rounded-3xl bg-gradient-to-br from-rose-500 via-pink-500 to-amber-500 border-4 border-white/70 shadow-2xl flex flex-col items-center justify-center relative p-2">
+          <div class="absolute -top-5 w-16 h-6 border-4 border-b-0 border-slate-800 rounded-t-xl bg-slate-700/30"></div>
+          <div class="w-full h-20 rounded-2xl bg-amber-50/95 border-2 border-dashed border-amber-400 flex items-center justify-center gap-2 text-3xl shadow-inner">
+            <span>🧳</span>
+            <span class="text-xl">✨</span>
+          </div>
+        </div>
+        <h1 class="text-4xl font-bold tracking-tight bg-gradient-to-r from-slate-900 via-indigo-800 to-rose-700 bg-clip-text text-transparent drop-shadow-sm" data-i18n="title">Maleta Perfecta</h1>
+        <p class="text-xs font-bold text-indigo-900/80 bg-white/80 backdrop-blur px-4 py-1.5 rounded-full border border-indigo-200/80 shadow-sm" data-i18n="subtitle">Modo Infinito • 5s por maleta</p>
+      </div>
+
+      <!-- Menu Buttons -->
+      <div class="w-full flex flex-col gap-3 z-10 pb-3">
+        <button id="btn-play" class="btn-3d w-full py-4 rounded-2xl bg-gradient-to-b from-emerald-400 via-emerald-500 to-teal-600 text-white text-xl font-bold tracking-wide flex items-center justify-center gap-2 border-2 border-emerald-200/70"
+                style="box-shadow: 0 6px 0 #047857, 0 14px 26px rgba(16,185,129,0.35);">
+          <span>▶</span>
+          <span id="btn-play-label">Jugar Ahora</span>
+        </button>
+
+        <button id="btn-shop" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-b from-fuchsia-500 via-violet-600 to-indigo-700 text-white font-bold text-base flex items-center justify-center gap-2 border-2 border-violet-200/60"
+                style="box-shadow: 0 5px 0 #4c1d95, 0 10px 20px rgba(109,40,217,0.28);">
+          <span>🛍️</span>
+          <span data-i18n="shop">Tienda y Mejoras</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== SCREEN: GAME ==================== -->
+    <div id="screen-game" class="hidden flex-1 flex-col relative overflow-hidden">
+      <!-- Game Header -->
+      <div class="w-full px-3 pt-3 pb-2 glass-panel border-b border-white/80 shadow-sm flex items-center justify-between z-20">
+        <!-- Top-Left: Coins + Ad -->
+        <button id="game-ad-coins-btn" class="btn-3d flex items-center gap-1 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-300 rounded-full px-2.5 py-1 shadow-sm">
+          <span class="text-sm">🪙</span>
+          <span id="game-coins" class="font-bold text-amber-900 text-xs">0</span>
+          <span id="game-ad-badge" class="text-[9px] font-bold bg-emerald-500 text-white px-1 py-0.5 rounded-full">+100</span>
+        </button>
+
+        <!-- Center: Suitcase Counter -->
+        <div class="text-center leading-tight bg-indigo-50/90 border border-indigo-200/70 rounded-2xl px-3 py-0.5">
+          <div class="text-[9px] uppercase tracking-wider font-bold text-indigo-500" data-i18n="suitcaseShort">Maleta</div>
+          <div id="game-level-label" class="text-sm font-bold text-slate-900">#1</div>
+        </div>
+
+        <!-- Top-Right: Menu/Settings (Lives completely removed) -->
+        <div class="flex items-center gap-1.5">
+          <button id="game-home-btn" class="btn-3d p-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 shadow-sm" aria-label="Home">🏠</button>
+          <button id="game-settings-btn" class="btn-3d p-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 shadow-sm" aria-label="Settings">⚙️</button>
+        </div>
+      </div>
+
+      <!-- Progress bar for packed items -->
+      <div class="w-full px-4 pt-2 flex items-center gap-2 z-10">
+        <div class="flex-1 h-2.5 bg-slate-200/90 rounded-full overflow-hidden shadow-inner">
+          <div id="pack-progress-bar" class="h-full bg-gradient-to-r from-sky-400 via-teal-400 to-emerald-500 transition-all duration-300" style="width: 0%;"></div>
+        </div>
+        <span id="pack-progress-text" class="text-[11px] font-bold text-slate-600">0/4</span>
+        <div id="level-timer-badge" class="flex items-center gap-1 bg-rose-100 border border-rose-300 text-rose-700 px-2 py-0.5 rounded-full text-xs font-bold min-w-[54px] justify-center shadow-sm">
+          <span>⏱️</span>
+          <span id="level-timer-text">5.0s</span>
+        </div>
+      </div>
+
+      <!-- In-game Power-Ups Bar -->
+      <div class="w-full px-4 pt-1.5 flex items-center justify-center gap-2 z-10">
+        <button id="pu-time-btn" class="btn-3d flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gradient-to-b from-sky-50 to-sky-100 border border-sky-300 text-sky-900 text-[11px] font-bold shadow-sm">
+          <span>⏱️+3s</span>
+          <span id="pu-time-count" class="bg-sky-600 text-white px-1.5 rounded-full text-[10px]">0</span>
+        </button>
+        <button id="pu-freeze-btn" class="btn-3d flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gradient-to-b from-cyan-50 to-cyan-100 border border-cyan-300 text-cyan-900 text-[11px] font-bold shadow-sm">
+          <span>❄️5s</span>
+          <span id="pu-freeze-count" class="bg-cyan-600 text-white px-1.5 rounded-full text-[10px]">0</span>
+        </button>
+        <button id="pu-auto-btn" class="btn-3d flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gradient-to-b from-amber-50 to-amber-100 border border-amber-300 text-amber-900 text-[11px] font-bold shadow-sm">
+          <span>✨Auto</span>
+          <span id="pu-auto-count" class="bg-amber-600 text-white px-1.5 rounded-full text-[10px]">0</span>
+        </button>
+      </div>
+
+      <!-- Top Tray -->
+      <div id="tray-top" class="relative w-full h-24 px-2 mx-2 my-1 rounded-2xl bg-white/55 border border-white/80 flex items-center justify-center flex-wrap gap-2 overflow-visible z-10 shadow-inner"></div>
+
+      <!-- Suitcase Area -->
+      <div class="flex-1 flex items-center justify-center px-3 py-1 relative">
+        <div id="suitcase-outer" class="suitcase-shell w-full max-w-[380px] rounded-3xl p-3.5 shadow-2xl relative transition-colors"
+             style="background:#b91c1c; border:4px solid #7f1d1d;">
+          <div class="suitcase-corner top-1.5 left-1.5"></div>
+          <div class="suitcase-corner top-1.5 right-1.5"></div>
+          <div class="suitcase-corner bottom-1.5 left-1.5"></div>
+          <div class="suitcase-corner bottom-1.5 right-1.5"></div>
+          <div id="suitcase-interior" class="w-full h-[270px] rounded-2xl relative overflow-hidden"
+               style="background:#fde68a; box-shadow: inset 0 6px 16px rgba(0,0,0,0.32);"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Tray -->
+      <div id="tray-bottom" class="relative w-full h-24 px-2 mx-2 my-1 rounded-2xl bg-white/55 border border-white/80 flex items-center justify-center flex-wrap gap-2 overflow-visible z-10 shadow-inner"></div>
+
+      <!-- Hint -->
+      <div class="text-center pb-2 px-4">
+        <span class="text-[11px] font-semibold text-slate-600" data-i18n="dragHint">Arrastra cada objeto a su espacio antes de que acabe el tiempo</span>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: SHOP ==================== -->
+    <div id="modal-shop" class="hidden modal-layer absolute inset-0 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl w-full max-h-[85%] flex flex-col shadow-2xl overflow-hidden border border-white/80">
+        <div class="px-5 py-4 bg-gradient-to-r from-violet-600 to-indigo-700 text-white flex items-center justify-between">
+          <h2 class="text-lg font-bold" data-i18n="shopTitle">Tienda y Mejoras</h2>
+          <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1 bg-white/20 rounded-full px-3 py-1 text-xs font-bold">
+              <span>🪙</span>
+              <span id="shop-coins">0</span>
+            </div>
+            <button class="modal-close bg-white/20 rounded-xl w-8 h-8 flex items-center justify-center font-bold">✕</button>
+          </div>
+        </div>
+        <div class="px-4 pt-3 grid grid-cols-3 gap-1.5 bg-slate-100 border-b border-slate-200 pb-3">
+          <button id="tab-skins" class="py-1.5 rounded-xl text-xs font-bold bg-white text-violet-700 shadow">Skins</button>
+          <button id="tab-powerups" class="py-1.5 rounded-xl text-xs font-bold text-slate-500">Power-Ups</button>
+          <button id="tab-upgrades" class="py-1.5 rounded-xl text-xs font-bold text-slate-500">Mejoras</button>
+        </div>
+        <div id="shop-list" class="p-4 grid grid-cols-2 gap-3 overflow-y-auto no-scrollbar"></div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: SETTINGS ==================== -->
+    <div id="modal-settings" class="hidden modal-layer absolute inset-0 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden border border-white/80">
+        <div class="px-5 py-4 bg-slate-800 text-white flex items-center justify-between">
+          <h2 class="text-lg font-bold" data-i18n="settings">Configuración</h2>
+          <button class="modal-close bg-white/20 rounded-xl w-8 h-8 flex items-center justify-center font-bold">✕</button>
+        </div>
+        <div class="p-5 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-700 text-sm" data-i18n="language">Idioma</span>
+            <div class="flex gap-1.5">
+              <button id="lang-es" class="px-3 py-1 rounded-xl text-xs font-bold bg-sky-500 text-white">ES</button>
+              <button id="lang-en" class="px-3 py-1 rounded-xl text-xs font-bold bg-slate-200 text-slate-700">EN</button>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-bold text-slate-600 mb-1">
+              <span data-i18n="music">Música</span>
+              <span id="val-music">40%</span>
+            </div>
+            <input id="slider-music" type="range" min="0" max="100" value="40" class="w-full accent-sky-500" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-bold text-slate-600 mb-1">
+              <span data-i18n="sfx">Efectos de sonido</span>
+              <span id="val-sfx">75%</span>
+            </div>
+            <input id="slider-sfx" type="range" min="0" max="100" value="75" class="w-full accent-emerald-500" />
+          </div>
+          <button class="modal-close btn-3d w-full py-2.5 rounded-2xl bg-slate-800 text-white font-bold text-sm" data-i18n="done">Listo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: GAME OVER (TIME UP) ==================== -->
+    <div id="modal-gameover" class="hidden modal-layer absolute inset-0 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="bg-gradient-to-b from-white to-rose-50/70 rounded-3xl w-full max-w-xs p-5 text-center shadow-2xl flex flex-col gap-3 border-2 border-rose-200">
+        <div class="text-5xl">⏰</div>
+        <h2 class="text-2xl font-bold text-rose-600" data-i18n="timeUpTitle">¡Se acabó el tiempo!</h2>
+        <p class="text-xs font-semibold text-slate-500" data-i18n="timeUpDesc">No lograste empacar la maleta en 5s. Mira un anuncio para añadir +4s o reinicia.</p>
+        <button id="btn-ad-revive" class="btn-3d w-full py-3 rounded-2xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-white font-bold text-sm shadow-md" data-i18n="watchAdTime">Ver anuncio (+4s)</button>
+        <button id="btn-restart" class="btn-3d w-full py-2.5 rounded-2xl bg-slate-200 text-slate-800 font-bold text-sm" data-i18n="restartLevel">Reiniciar</button>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: SIMULATED AD ==================== -->
+    <div id="modal-ad" class="hidden ad-layer absolute inset-0 bg-slate-950/92 flex items-center justify-center p-4">
+      <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-xs p-5 text-center text-white flex flex-col gap-4 shadow-2xl">
+        <div class="text-[10px] uppercase tracking-widest text-amber-400 font-bold" data-i18n="adLabel">Anuncio Simulado</div>
+        <div class="text-5xl">📺</div>
+        <h3 id="ad-title" class="text-lg font-bold">¡+100 Monedas en camino!</h3>
+        <div class="w-full h-2.5 bg-slate-700 rounded-full overflow-hidden">
+          <div id="ad-progress" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-200" style="width: 0%;"></div>
+        </div>
+        <p id="ad-status" class="text-xs text-slate-300 font-semibold"></p>
+        <button id="btn-ad-close" disabled class="btn-3d w-full py-2.5 rounded-2xl bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-400 text-white font-bold text-sm" data-i18n="close">Cerrar</button>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="hidden toast-layer absolute bottom-6 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white px-4 py-2 rounded-full text-xs font-bold shadow-xl whitespace-nowrap border border-white/15"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'packmaster_endless_v1';
+    const AD_COOLDOWN_MS = 30 * 60 * 1000;
+    const $ = (id) => document.getElementById(id);
+
+    const I18N = {
+      es: {
+        title: 'Maleta Perfecta',
+        subtitle: 'Modo Infinito • 5s por maleta',
+        playLevel: () => 'Jugar Ahora',
+        shop: 'Tienda y Mejoras',
+        suitcaseShort: 'Maleta',
+        dragHint: 'Arrastra cada objeto a su espacio antes de que acabe el tiempo',
+        shopTitle: 'Tienda y Mejoras',
+        settings: 'Configuración',
+        language: 'Idioma',
+        music: 'Música',
+        sfx: 'Efectos de sonido',
+        done: 'Listo',
+        timeUpTitle: '¡Se acabó el tiempo!',
+        timeUpDesc: 'No lograste empacar la maleta en 5s. Mira un anuncio para añadir +4s o reinicia.',
+        watchAdTime: 'Ver anuncio (+4s)',
+        restartLevel: 'Reiniciar',
+        adLabel: 'Anuncio Simulado',
+        close: 'Cerrar',
+        adTitleCoins: '¡+100 Monedas en camino!',
+        adTitleTime: '¡+4 Segundos extra en camino!',
+        adTitleInterstitial: 'Pausa publicitaria',
+        adWait: (s) => `Espera ${s}s para reclamar tu recompensa...`,
+        adWaitNext: (s) => `Siguiente maleta en ${s}s...`,
+        adReady: '¡Listo! Ya puedes cerrar para recibir tu premio.',
+        adReadyClose: '¡Listo! Cierra para continuar.',
+        adRewardCoins: '+100 monedas añadidas 🪙',
+        adRewardTime: '+4s añadidos ⏱️',
+        equipped: 'Equipada',
+        equip: 'Equipar',
+        notEnoughCoins: 'No tienes suficientes monedas',
+        wrongSpot: '¡Espacio incorrecto! Intenta de nuevo',
+        maxed: 'MÁXIMO',
+      },
+      en: {
+        title: 'PackMaster',
+        subtitle: 'Endless Mode • 5s per suitcase',
+        playLevel: () => 'Play Now',
+        shop: 'Shop & Upgrades',
+        suitcaseShort: 'Suitcase',
+        dragHint: 'Drag each item into its cutout before time runs out',
+        shopTitle: 'Shop & Upgrades',
+        settings: 'Settings',
+        language: 'Language',
+        music: 'Music',
+        sfx: 'Sound Effects',
+        done: 'Done',
+        timeUpTitle: "Time's Up!",
+        timeUpDesc: "You didn't pack the suitcase in 5s. Watch an ad to add +4s or restart.",
+        watchAdTime: 'Watch Ad (+4s)',
+        restartLevel: 'Restart',
+        adLabel: 'Simulated Ad',
+        close: 'Close',
+        adTitleCoins: '+100 Coins incoming!',
+        adTitleTime: '+4 Extra seconds incoming!',
+        adTitleInterstitial: 'Ad break',
+        adWait: (s) => `Wait ${s}s to claim your reward...`,
+        adWaitNext: (s) => `Next suitcase in ${s}s...`,
+        adReady: 'Ready! Close to receive your reward.',
+        adReadyClose: 'Ready! Close to continue.',
+        adRewardCoins: '+100 coins added 🪙',
+        adRewardTime: '+4s added ⏱️',
+        equipped: 'Equipped',
+        equip: 'Equip',
+        notEnoughCoins: 'Not enough coins',
+        wrongSpot: 'Wrong spot! Try again',
+        maxed: 'MAXED',
+      },
+    };
+
+    const SKINS = [
+      { id: 'classic', nameEs: 'Rojo Clásico', nameEn: 'Classic Red', price: 0, outer: '#dc2626', outerBorder: '#991b1b', lining: '#fef3c7', divider: '#d97706' },
+      { id: 'ocean', nameEs: 'Azul Océano', nameEn: 'Ocean Blue', price: 120, outer: '#0284c7', outerBorder: '#075985', lining: '#e0f2fe', divider: '#0369a1' },
+      { id: 'forest', nameEs: 'Verde Bosque', nameEn: 'Forest Green', price: 180, outer: '#059669', outerBorder: '#065f46', lining: '#d1fae5', divider: '#047857' },
+      { id: 'royal', nameEs: 'Púrpura Real', nameEn: 'Royal Purple', price: 250, outer: '#7c3aed', outerBorder: '#5b21b6', lining: '#ede9fe', divider: '#6d28d9' },
+      { id: 'midnight', nameEs: 'Negro Ejecutivo', nameEn: 'Midnight Pro', price: 320, outer: '#1e293b', outerBorder: '#0f172a', lining: '#cbd5e1', divider: '#475569' },
+      { id: 'gold', nameEs: 'Oro VIP', nameEn: 'VIP Gold', price: 500, outer: '#d97706', outerBorder: '#92400e', lining: '#fef9c3', divider: '#b45309' },
+    ];
+
+    const ITEM_TEMPLATES = [
+      { key: 'camera', color: '#334155', path: 'M12 24 H22 L27 16 H45 L50 24 H60 A6 6 0 0 1 66 30 V54 A6 6 0 0 1 60 60 H12 A6 6 0 0 1 6 54 V30 A6 6 0 0 1 12 24 Z' },
+      { key: 'shirt', color: '#3b82f6', path: 'M24 12 L10 22 L16 34 L22 30 V60 H50 V30 L56 34 L62 22 L48 12 L42 18 H30 Z' },
+      { key: 'book', color: '#10b981', path: 'M16 10 H54 A4 4 0 0 1 58 14 V58 A4 4 0 0 1 54 62 H16 A4 4 0 0 1 12 58 V14 A4 4 0 0 1 16 10 Z' },
+      { key: 'bottle', color: '#06b6d4', path: 'M30 8 H42 V18 L50 26 V58 A4 4 0 0 1 46 62 H26 A4 4 0 0 1 22 58 V26 L30 18 Z' },
+      { key: 'shoe', color: '#f97316', path: 'M12 26 H28 L34 40 H56 A6 6 0 0 1 62 46 V54 H10 V32 A6 6 0 0 1 12 26 Z' },
+      { key: 'glasses', color: '#ec4899', path: 'M8 28 H32 V40 A10 10 0 0 1 12 40 Z M40 28 H64 V40 A10 10 0 0 1 44 40 Z M32 32 H40' },
+      { key: 'star', color: '#eab308', path: 'M36 8 L44 26 L64 28 L48 41 L53 61 L36 50 L19 61 L24 41 L8 28 L28 26 Z' },
+      { key: 'heart', color: '#ef4444', path: 'M36 60 C36 60 10 44 10 25 A13 13 0 0 1 36 22 A13 13 0 0 1 62 25 C62 44 36 60 36 60 Z' },
+    ];
+
+    const state = {
+      lang: 'es',
+      coins: 0,
+      currentLevel: 1,
+      bestStreak: 1,
+      ownedSkins: ['classic'],
+      equippedSkin: 'classic',
+      powerups: { time: 1, freeze: 1, auto: 1 },
+      upgrades: { baseTime: 0, coinMult: 0 },
+      shopTab: 'skins',
+      freezeUntil: 0,
+      musicVol: 40,
+      sfxVol: 75,
+      adCooldownUntil: 0,
+      compartments: [],
+      packedIds: new Set(),
+      timeLeft: 5.0,
+      timerInterval: null,
+    };
+
+    const t = (key, arg) => {
+      const val = (I18N[state.lang] && I18N[state.lang][key]) || I18N.es[key] || key;
+      return typeof val === 'function' ? val(arg) : val;
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== 'object') return;
+        state.lang = p.lang === 'en' ? 'en' : 'es';
+        state.coins = Number.isFinite(p.coins) ? p.coins : 0;
+        state.bestStreak = Math.max(1, Number(p.bestStreak) || 1);
+        state.ownedSkins = Array.isArray(p.ownedSkins) && p.ownedSkins.length ? p.ownedSkins : ['classic'];
+        state.equippedSkin = typeof p.equippedSkin === 'string' ? p.equippedSkin : 'classic';
+        if (p.powerups) state.powerups = { time: +p.powerups.time || 0, freeze: +p.powerups.freeze || 0, auto: +p.powerups.auto || 0 };
+        if (p.upgrades) state.upgrades = { baseTime: Math.min(5, +p.upgrades.baseTime || 0), coinMult: Math.min(5, +p.upgrades.coinMult || 0) };
+        state.musicVol = Number.isFinite(p.musicVol) ? p.musicVol : 40;
+        state.sfxVol = Number.isFinite(p.sfxVol) ? p.sfxVol : 75;
+        state.adCooldownUntil = Number.isFinite(p.adCooldownUntil) ? p.adCooldownUntil : 0;
+      } catch (_) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          lang: state.lang, coins: state.coins, bestStreak: state.bestStreak,
+          ownedSkins: state.ownedSkins, equippedSkin: state.equippedSkin,
+          powerups: state.powerups, upgrades: state.upgrades,
+          musicVol: state.musicVol, sfxVol: state.sfxVol,
+          adCooldownUntil: state.adCooldownUntil,
+        }));
+      } catch (_) {}
+    }
+
+    const AudioEngine = (() => {
+      let ctx = null;
+      function ensure() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      }
+      function beep(freq, dur, type = 'sine', volScale = 1) {
+        if (state.sfxVol <= 0) return;
+        ensure();
+        if (!ctx) return;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = type; o.frequency.value = freq;
+        const v = (state.sfxVol / 100) * 0.14 * volScale;
+        g.gain.setValueAtTime(v, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + dur);
+      }
+      return {
+        click: () => beep(520, 0.06, 'triangle', 0.7),
+        snap: () => beep(680, 0.1, 'sine', 1),
+        error: () => beep(170, 0.22, 'sawtooth', 0.8),
+        coin: () => { beep(880, 0.08, 'sine'); setTimeout(() => beep(1180, 0.12, 'sine'), 70); },
+        win: () => { beep(523, 0.1); setTimeout(() => beep(659, 0.1), 90); setTimeout(() => beep(784, 0.18), 180); },
+      };
+    })();
+
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 1800);
+    }
+
+    function applyTranslations() {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      $('btn-play-label').textContent = t('playLevel');
+      $('lang-es').className = state.lang === 'es' ? 'px-3 py-1 rounded-xl text-xs font-bold bg-sky-500 text-white' : 'px-3 py-1 rounded-xl text-xs font-bold bg-slate-200 text-slate-700';
+      $('lang-en').className = state.lang === 'en' ? 'px-3 py-1 rounded-xl text-xs font-bold bg-sky-500 text-white' : 'px-3 py-1 rounded-xl text-xs font-bold bg-slate-200 text-slate-700';
+    }
+
+    function updateCoinDisplays() {
+      const menuCoins = $('menu-coins');
+      const gameCoins = $('game-coins');
+      const shopCoins = $('shop-coins');
+      if (menuCoins) menuCoins.textContent = state.coins;
+      if (gameCoins) gameCoins.textContent = state.coins;
+      if (shopCoins) shopCoins.textContent = state.coins;
+    }
+
+    function updateAdCooldownUI() {
+      const remain = state.adCooldownUntil - Date.now();
+      const label = remain > 0 ? `${Math.ceil(remain / 60000)}m` : '+100';
+      ['menu-ad-badge', 'game-ad-badge'].forEach(id => {
+        const el = $(id);
+        if (!el) return;
+        el.textContent = label;
+        el.className = remain > 0
+          ? 'text-[9px] font-bold bg-slate-400 text-white px-1.5 py-0.5 rounded-full'
+          : 'text-[9px] font-bold bg-emerald-500 text-white px-1.5 py-0.5 rounded-full';
+      });
+    }
+
+    function updatePowerupUI() {
+      $('pu-time-count').textContent = state.powerups.time;
+      $('pu-freeze-count').textContent = state.powerups.freeze;
+      $('pu-auto-count').textContent = state.powerups.auto;
+    }
+
+    function updateProgress() {
+      const total = state.compartments.length || 1;
+      const done = state.packedIds.size;
+      $('pack-progress-bar').style.width = `${Math.round((done / total) * 100)}%`;
+      $('pack-progress-text').textContent = `${done}/${total}`;
+    }
+
+    function applySkin() {
+      const skin = SKINS.find(s => s.id === state.equippedSkin) || SKINS[0];
+      const outer = $('suitcase-outer');
+      const interior = $('suitcase-interior');
+      if (outer) { outer.style.background = skin.outer; outer.style.borderColor = skin.outerBorder; }
+      if (interior) { interior.style.background = skin.lining; }
+    }
+
+    function getBaseSuitcaseTime() {
+      return 5.0 + state.upgrades.baseTime * 0.5;
+    }
+
+    function stopLevelTimer() {
+      if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+    }
+
+    function cleanupFloatingItems() {
+      const trayTop = $('tray-top');
+      const trayBottom = $('tray-bottom');
+      document.querySelectorAll('body > .draggable-item').forEach((el, idx) => {
+        el.style.position = 'static';
+        el.style.left = '';
+        el.style.top = '';
+        el.style.width = 'auto';
+        el.style.height = 'auto';
+        el.style.zIndex = '15';
+        const target = el.dataset.originTray === 'bottom' && trayBottom
+          ? trayBottom
+          : (trayTop || trayBottom);
+        if (target) target.appendChild(el);
+        else if (idx === 0) el.remove();
+      });
+      document.querySelectorAll('.eva-cutout-slot').forEach(s => s.classList.remove('highlight'));
+    }
+
+    function updateTimerUI() {
+      const textEl = $('level-timer-text');
+      const badgeEl = $('level-timer-badge');
+      const frozen = Date.now() < state.freezeUntil;
+      textEl.textContent = frozen ? '❄️' : `${Math.max(0, state.timeLeft).toFixed(1)}s`;
+      if (frozen) {
+        badgeEl.className = 'flex items-center gap-1 bg-cyan-500 border border-cyan-600 text-white px-2 py-0.5 rounded-full text-xs font-bold min-w-[54px] justify-center';
+      } else if (state.timeLeft <= 2.0) {
+        badgeEl.className = 'flex items-center gap-1 bg-rose-500 border border-rose-600 text-white px-2 py-0.5 rounded-full text-xs font-bold min-w-[54px] justify-center animate-pulse';
+      } else {
+        badgeEl.className = 'flex items-center gap-1 bg-rose-100 border border-rose-300 text-rose-700 px-2 py-0.5 rounded-full text-xs font-bold min-w-[54px] justify-center';
+      }
+    }
+
+    function startLevelTimer(seconds = 5.0) {
+      stopLevelTimer();
+      state.timeLeft = seconds;
+      state.freezeUntil = 0;
+      updateTimerUI();
+      state.timerInterval = setInterval(() => {
+        if (Date.now() < state.freezeUntil) { updateTimerUI(); return; }
+        state.timeLeft = Math.max(0, state.timeLeft - 0.1);
+        updateTimerUI();
+        if (state.timeLeft <= 0) {
+          stopLevelTimer();
+          cleanupFloatingItems();
+          AudioEngine.error();
+          $('modal-gameover').classList.remove('hidden');
+        }
+      }, 100);
+    }
+
+    function generateLevel(levelNum) {
+      const count = Math.min(8, 3 + Math.floor((levelNum - 1) / 2));
+      const pool = [...ITEM_TEMPLATES].sort(() => Math.random() - 0.5).slice(0, count);
+      const cols = count <= 4 ? 2 : count <= 6 ? 3 : 4;
+      const rows = Math.ceil(count / cols);
+      const slotW = 100 / cols;
+      const slotH = 100 / rows;
+      return pool.map((tpl, idx) => ({
+        id: `c-${levelNum}-${idx}`,
+        tpl,
+        x: (idx % cols) * slotW,
+        y: Math.floor(idx / cols) * slotH,
+        w: slotW,
+        h: slotH,
+        rotation: levelNum >= 6 ? ((idx % 3) - 1) * 18 : 0,
+      }));
+    }
+
+    function makeItemSVG(tpl, size = 58, isCutout = false) {
+      if (isCutout) {
+        return `<svg viewBox="0 0 72 72" width="${size}" height="${size}"><path d="${tpl.path}" fill="rgba(15,23,42,0.22)" stroke="rgba(15,23,42,0.35)" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+      }
+      return `<svg viewBox="0 0 72 72" width="${size}" height="${size}"><path d="${tpl.path}" fill="${tpl.color}" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/></svg>`;
+    }
+
+    function attachDrag(el, compId) {
+      let dragging = false, startX = 0, startY = 0, origParent = null;
+      const onDown = (e) => {
+        if (el.dataset.packed === 'true') return;
+        e.preventDefault();
+        dragging = true;
+        origParent = el.parentElement;
+        el.dataset.originTray = origParent && origParent.id === 'tray-bottom' ? 'bottom' : 'top';
+        const p = e.touches ? e.touches[0] : e;
+        const rect = el.getBoundingClientRect();
+        startX = p.clientX - rect.left;
+        startY = p.clientY - rect.top;
+        el.style.position = 'fixed';
+        el.style.left = `${rect.left}px`;
+        el.style.top = `${rect.top}px`;
+        el.style.width = `${rect.width}px`;
+        el.style.height = `${rect.height}px`;
+        el.style.zIndex = '35';
+        document.body.appendChild(el);
+      };
+      const onMove = (e) => {
+        if (!dragging) return;
+        const p = e.touches ? e.touches[0] : e;
+        el.style.left = `${p.clientX - startX}px`;
+        el.style.top = `${p.clientY - startY}px`;
+        document.querySelectorAll('.eva-cutout-slot').forEach(s => s.classList.remove('highlight'));
+        const er = el.getBoundingClientRect();
+        const cx = er.left + er.width / 2, cy = er.top + er.height / 2;
+        document.querySelectorAll('.eva-cutout-slot').forEach(s => {
+          const sr = s.getBoundingClientRect();
+          if (cx >= sr.left && cx <= sr.right && cy >= sr.top && cy <= sr.bottom && !s.classList.contains('filled')) {
+            s.classList.add('highlight');
+          }
+        });
+      };
+      const onUp = () => {
+        if (!dragging) return;
+        dragging = false;
+        const er = el.getBoundingClientRect();
+        const cx = er.left + er.width / 2, cy = er.top + er.height / 2;
+        let hitSlot = null;
+        document.querySelectorAll('.eva-cutout-slot').forEach(s => {
+          s.classList.remove('highlight');
+          const sr = s.getBoundingClientRect();
+          if (cx >= sr.left && cx <= sr.right && cy >= sr.top && cy <= sr.bottom) hitSlot = s;
+        });
+
+        if (hitSlot && !hitSlot.classList.contains('filled') && hitSlot.dataset.compId === compId) {
+          AudioEngine.snap();
+          state.packedIds.add(compId);
+          el.dataset.packed = 'true';
+          el.style.position = 'static';
+          el.style.width = 'auto';
+          el.style.height = 'auto';
+          el.style.filter = 'none';
+          el.style.transform = `rotate(${el.dataset.rotation}deg)`;
+          hitSlot.classList.add('filled');
+          hitSlot.innerHTML = '';
+          hitSlot.appendChild(el);
+          updateProgress();
+          if (state.packedIds.size === state.compartments.length) setTimeout(handleLevelWin, 320);
+        } else {
+          if (hitSlot) {
+            AudioEngine.error();
+            $('suitcase-outer').classList.add('shake');
+            setTimeout(() => $('suitcase-outer').classList.remove('shake'), 360);
+            showToast(t('wrongSpot'));
+          }
+          el.style.position = 'static';
+          el.style.width = 'auto';
+          el.style.height = 'auto';
+          el.style.zIndex = '20';
+          if (origParent) origParent.appendChild(el);
+        }
+      };
+
+      el.addEventListener('mousedown', onDown);
+      el.addEventListener('touchstart', onDown, { passive: false });
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('mouseup', onUp);
+      window.addEventListener('touchend', onUp);
+    }
+
+    function startLevel(levelNum) {
+      cleanupFloatingItems();
+      state.currentLevel = Math.max(1, levelNum);
+      state.packedIds = new Set();
+      state.compartments = generateLevel(state.currentLevel);
+
+      $('screen-menu').classList.add('hidden');
+      $('screen-game').classList.remove('hidden');
+      $('screen-game').classList.add('flex');
+      $('game-level-label').textContent = `#${state.currentLevel}`;
+
+      const interior = $('suitcase-interior');
+      const trayTop = $('tray-top');
+      const trayBottom = $('tray-bottom');
+      interior.innerHTML = '';
+      trayTop.innerHTML = '';
+      trayBottom.innerHTML = '';
+
+      state.compartments.forEach(comp => {
+        const slot = document.createElement('div');
+        slot.className = 'eva-cutout-slot';
+        slot.dataset.compId = comp.id;
+        slot.style.left = `${comp.x}%`;
+        slot.style.top = `${comp.y}%`;
+        slot.style.width = `${comp.w}%`;
+        slot.style.height = `${comp.h}%`;
+        slot.innerHTML = `<div style="transform: rotate(${comp.rotation}deg)">${makeItemSVG(comp.tpl, 56, true)}</div>`;
+        interior.appendChild(slot);
+      });
+
+      const shuffled = [...state.compartments].sort(() => Math.random() - 0.5);
+      shuffled.forEach((comp, idx) => {
+        const item = document.createElement('div');
+        item.className = 'draggable-item flex items-center justify-center';
+        item.dataset.compId = comp.id;
+        item.dataset.rotation = comp.rotation;
+        item.innerHTML = makeItemSVG(comp.tpl, 54, false);
+        attachDrag(item, comp.id);
+        (idx % 2 === 0 ? trayTop : trayBottom).appendChild(item);
+      });
+
+      updateCoinDisplays();
+      updatePowerupUI();
+      updateProgress();
+      applySkin();
+      startLevelTimer(getBaseSuitcaseTime());
+    }
+
+    function handleLevelWin() {
+      stopLevelTimer();
+      AudioEngine.win();
+      const mult = 1 + state.upgrades.coinMult * 0.25;
+      const reward = Math.round((25 + state.currentLevel * 3) * mult);
+      state.coins += reward;
+      if (state.currentLevel > state.bestStreak) state.bestStreak = state.currentLevel;
+      saveState();
+      updateCoinDisplays();
+      showToast(`+${reward} 🪙`);
+
+      const completed = state.currentLevel;
+      const next = completed + 1;
+      const shouldShowInterstitial = completed > 8 && (completed - 8) % 6 === 0;
+      setTimeout(() => {
+        if (shouldShowInterstitial) playSimulatedAd('interstitial', () => startLevel(next));
+        else startLevel(next);
+      }, 400);
+    }
+
+    function playSimulatedAd(type, onDone) {
+      $('modal-ad').classList.remove('hidden');
+      $('ad-title').textContent = type === 'coins' ? t('adTitleCoins') : type === 'time' ? t('adTitleTime') : t('adTitleInterstitial');
+      const btn = $('btn-ad-close');
+      btn.disabled = true;
+      let sec = 5;
+      $('ad-progress').style.width = '0%';
+      $('ad-status').textContent = type === 'interstitial' ? t('adWaitNext', sec) : t('adWait', sec);
+      const timer = setInterval(() => {
+        sec--;
+        $('ad-progress').style.width = `${((5 - sec) / 5) * 100}%`;
+        if (sec > 0) {
+          $('ad-status').textContent = type === 'interstitial' ? t('adWaitNext', sec) : t('adWait', sec);
+        } else {
+          clearInterval(timer);
+          $('ad-status').textContent = type === 'interstitial' ? t('adReadyClose') : t('adReady');
+          btn.disabled = false;
+        }
+      }, 1000);
+      btn.onclick = () => {
+        clearInterval(timer);
+        $('modal-ad').classList.add('hidden');
+        if (onDone) onDone();
+      };
+    }
+
+    function tryWatchCoinAd() {
+      if (Date.now() < state.adCooldownUntil) return showToast('Cooldown activo');
+      AudioEngine.click();
+      playSimulatedAd('coins', () => {
+        state.coins += 100;
+        state.adCooldownUntil = Date.now() + AD_COOLDOWN_MS;
+        saveState(); updateCoinDisplays(); updateAdCooldownUI();
+        showToast(t('adRewardCoins'));
+      });
+    }
+
+    function openShopModal() {
+      AudioEngine.click();
+      updateCoinDisplays();
+      const list = $('shop-list');
+      list.innerHTML = '';
+      ['skins', 'powerups', 'upgrades'].forEach(tab => {
+        $(`tab-${tab}`).className = state.shopTab === tab
+          ? 'py-1.5 rounded-xl text-xs font-bold bg-white text-violet-700 shadow'
+          : 'py-1.5 rounded-xl text-xs font-bold text-slate-500';
+      });
+
+      if (state.shopTab === 'skins') {
+        SKINS.forEach(skin => {
+          const owned = state.ownedSkins.includes(skin.id);
+          const equipped = state.equippedSkin === skin.id;
+          const card = document.createElement('div');
+          card.className = `rounded-2xl p-3 border-2 flex flex-col items-center text-center gap-2 ${equipped ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-slate-50'}`;
+          card.innerHTML = `<div class="w-16 h-14 rounded-xl flex items-center justify-center shadow-md" style="background:${skin.outer}; border:3px solid ${skin.outerBorder};"><div class="w-10 h-8 rounded" style="background:${skin.lining}; border:2px solid ${skin.divider};"></div></div><div class="font-bold text-xs text-slate-800">${state.lang === 'es' ? skin.nameEs : skin.nameEn}</div>`;
+          const btn = document.createElement('button');
+          btn.className = 'btn-3d w-full py-1.5 rounded-xl text-xs font-bold';
+          if (equipped) { btn.textContent = t('equipped'); btn.className += ' bg-emerald-500 text-white'; btn.disabled = true; }
+          else if (owned) { btn.textContent = t('equip'); btn.className += ' bg-sky-500 text-white'; btn.onclick = () => { state.equippedSkin = skin.id; saveState(); applySkin(); openShopModal(); }; }
+          else { btn.textContent = `🪙 ${skin.price}`; btn.className += ' bg-amber-400 text-amber-950'; btn.onclick = () => { if (state.coins >= skin.price) { AudioEngine.coin(); state.coins -= skin.price; state.ownedSkins.push(skin.id); state.equippedSkin = skin.id; saveState(); applySkin(); openShopModal(); } else { AudioEngine.error(); showToast(t('notEnoughCoins')); } }; }
+          card.appendChild(btn); list.appendChild(card);
+        });
+      } else if (state.shopTab === 'powerups') {
+        [{ key: 'time', icon: '⏱️', name: '+3 Segundos', price: 60 }, { key: 'freeze', icon: '❄️', name: 'Congelar 5s', price: 90 }, { key: 'auto', icon: '✨', name: 'Auto-Empaque', price: 120 }].forEach(item => {
+          const card = document.createElement('div');
+          card.className = 'rounded-2xl p-3 border-2 border-slate-200 bg-slate-50 flex flex-col items-center text-center gap-2';
+          card.innerHTML = `<div class="text-3xl">${item.icon}</div><div class="font-bold text-xs text-slate-800">${item.name}</div><div class="text-[11px] font-bold text-slate-500">Tienes: ${state.powerups[item.key]}</div>`;
+          const btn = document.createElement('button');
+          btn.className = 'btn-3d w-full py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-amber-950';
+          btn.textContent = `🪙 ${item.price}`;
+          btn.onclick = () => { if (state.coins >= item.price) { AudioEngine.coin(); state.coins -= item.price; state.powerups[item.key]++; saveState(); updatePowerupUI(); openShopModal(); } else { AudioEngine.error(); showToast(t('notEnoughCoins')); } };
+          card.appendChild(btn); list.appendChild(card);
+        });
+      } else {
+        [{ key: 'baseTime', icon: '⌛', name: '+0.5s Tiempo Base', base: 150, step: 120, max: 5 }, { key: 'coinMult', icon: '💰', name: '+25% Monedas', base: 200, step: 150, max: 5 }].forEach(u => {
+          const lvl = state.upgrades[u.key], price = u.base + lvl * u.step;
+          const card = document.createElement('div');
+          card.className = 'rounded-2xl p-3 border-2 border-slate-200 bg-slate-50 flex flex-col items-center text-center gap-2';
+          card.innerHTML = `<div class="text-3xl">${u.icon}</div><div class="font-bold text-xs text-slate-800">${u.name}</div><div class="text-[11px] font-bold text-violet-600">Nv. ${lvl} / ${u.max}</div>`;
+          const btn = document.createElement('button');
+          btn.className = 'btn-3d w-full py-1.5 rounded-xl text-xs font-bold';
+          if (lvl >= u.max) { btn.textContent = t('maxed'); btn.className += ' bg-emerald-500 text-white'; btn.disabled = true; }
+          else { btn.textContent = `🪙 ${price}`; btn.className += ' bg-amber-400 text-amber-950'; btn.onclick = () => { if (state.coins >= price) { AudioEngine.coin(); state.coins -= price; state.upgrades[u.key]++; saveState(); openShopModal(); } else { AudioEngine.error(); showToast(t('notEnoughCoins')); } }; }
+          card.appendChild(btn); list.appendChild(card);
+        });
+      }
+      $('modal-shop').classList.remove('hidden');
+    }
+
+    function initEvents() {
+      $('btn-play').onclick = () => { AudioEngine.click(); startLevel(1); };
+      $('btn-shop').onclick = openShopModal;
+      $('tab-skins').onclick = () => { state.shopTab = 'skins'; openShopModal(); };
+      $('tab-powerups').onclick = () => { state.shopTab = 'powerups'; openShopModal(); };
+      $('tab-upgrades').onclick = () => { state.shopTab = 'upgrades'; openShopModal(); };
+      $('menu-ad-coins-btn').onclick = tryWatchCoinAd;
+      $('game-home-btn').onclick = () => { stopLevelTimer(); cleanupFloatingItems(); $('screen-game').classList.add('hidden'); $('screen-game').classList.remove('flex'); $('screen-menu').classList.remove('hidden'); };
+      $('btn-settings').onclick = () => { AudioEngine.click(); $('modal-settings').classList.remove('hidden'); };
+      $('game-settings-btn').onclick = () => { AudioEngine.click(); $('modal-settings').classList.remove('hidden'); };
+      document.querySelectorAll('.modal-close').forEach(b => b.onclick = () => b.closest('.absolute').classList.add('hidden'));
+      $('lang-es').onclick = () => { state.lang = 'es'; saveState(); applyTranslations(); };
+      $('lang-en').onclick = () => { state.lang = 'en'; saveState(); applyTranslations(); };
+      $('slider-music').oninput = (e) => { state.musicVol = +e.target.value; $('val-music').textContent = `${state.musicVol}%`; saveState(); };
+      $('slider-sfx').oninput = (e) => { state.sfxVol = +e.target.value; $('val-sfx').textContent = `${state.sfxVol}%`; saveState(); };
+      $('btn-restart').onclick = () => { cleanupFloatingItems(); $('modal-gameover').classList.add('hidden'); startLevel(1); };
+      $('btn-ad-revive').onclick = () => {
+        cleanupFloatingItems();
+        $('modal-gameover').classList.add('hidden');
+        playSimulatedAd('time', () => { showToast(t('adRewardTime')); startLevelTimer(4.0); });
+      };
+      $('pu-time-btn').onclick = () => { if (state.powerups.time <= 0) return showToast(t('notEnoughCoins')); AudioEngine.snap(); state.powerups.time--; state.timeLeft += 3.0; saveState(); updatePowerupUI(); updateTimerUI(); };
+      $('pu-freeze-btn').onclick = () => { if (state.powerups.freeze <= 0) return showToast(t('notEnoughCoins')); AudioEngine.snap(); state.powerups.freeze--; state.freezeUntil = Date.now() + 5000; saveState(); updatePowerupUI(); updateTimerUI(); };
+      $('pu-auto-btn').onclick = () => {
+        if (state.powerups.auto <= 0) return showToast(t('notEnoughCoins'));
+        const pending = state.compartments.find(c => !state.packedIds.has(c.id));
+        if (!pending) return;
+        const el = document.querySelector(`.draggable-item[data-comp-id="${pending.id}"]`);
+        const slot = document.querySelector(`.eva-cutout-slot[data-comp-id="${pending.id}"]`);
+        if (!el || !slot) return;
+        AudioEngine.snap(); state.powerups.auto--; state.packedIds.add(pending.id);
+        el.dataset.packed = 'true'; el.style.position = 'static'; el.style.filter = 'none';
+        slot.classList.add('filled'); slot.innerHTML = ''; slot.appendChild(el);
+        saveState(); updatePowerupUI(); updateProgress();
+        if (state.packedIds.size === state.compartments.length) setTimeout(handleLevelWin, 320);
+      };
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyTranslations();
+      updateCoinDisplays();
+      updateAdCooldownUI();
+      updatePowerupUI();
+      $('slider-music').value = state.musicVol; $('val-music').textContent = `${state.musicVol}%`;
+      $('slider-sfx').value = state.sfxVol; $('val-sfx').textContent = `${state.sfxVol}%`;
+      initEvents();
+      setInterval(updateAdCooldownUI, 30000);
+    });
+  </script>
+</body>
+</html>
